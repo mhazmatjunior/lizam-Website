@@ -6,12 +6,18 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Search, Edit2, Package, X, CheckCircle, Plus, AlertCircle, Trash2, Truck, DollarSign, Check, Clock } from "lucide-react";
 import { useProducts } from "@/context/ProductContext";
 import { type Product } from "@/data/products";
+import { OFFER_LABEL } from "@/data/store";
+import PhotoEditor from "../PhotoEditor";
 
 /** Every editable field, flattened so the form can bind to plain strings. */
 type FormState = {
   id: string;
   name: string;
+  /** Full price; the selling price when no discount is on. */
   price: string;
+  offerEnabled: boolean;
+  offerPercent: string;
+  photos: Array<{ src: string; alt: string }>;
   stock: string;
   category: string;
   image: string;
@@ -29,6 +35,7 @@ type FormState = {
 
 const BLANK: FormState = {
   id: "", name: "", price: "", stock: "",
+  offerEnabled: false, offerPercent: "12", photos: [],
   category: "Signature Collection", image: "",
   description: "", longDescription: "",
   noteTop: "", noteHeart: "", noteBase: "",
@@ -40,7 +47,10 @@ function toForm(p: Product): FormState {
   return {
     id: String(p.id),
     name: p.name,
-    price: String(p.price),
+    price: String(p.offer?.listPrice ?? p.price),
+    offerEnabled: Boolean(p.offer),
+    offerPercent: String(p.offer?.percent ?? 12),
+    photos: p.photos ?? [],
     stock: String(p.stock),
     category: p.category ?? "",
     image: p.image ?? "",
@@ -79,9 +89,9 @@ export default function InventoryPage() {
   const [isDeleting, setIsDeleting] = useState(false);
 
   // Global Delivery Fee Modal State
-  const [globalDeliveryFee, setGlobalDeliveryFee] = useState<number>(400);
+  const [globalDeliveryFee, setGlobalDeliveryFee] = useState<number>(0);
   const [isDeliveryModalOpen, setIsDeliveryModalOpen] = useState(false);
-  const [newDeliveryFeeInput, setNewDeliveryFeeInput] = useState<string>("400");
+  const [newDeliveryFeeInput, setNewDeliveryFeeInput] = useState<string>("0");
   const [isSavingFee, setIsSavingFee] = useState(false);
 
   React.useEffect(() => {
@@ -154,6 +164,9 @@ export default function InventoryPage() {
 
   const close = () => { setMode(null); setError(null); };
 
+  // What customers will be charged, worked out the same way the server does.
+  const sellingNow = Math.round(Number(form.price || 0) * (form.offerEnabled ? 1 - Number(form.offerPercent || 0) / 100 : 1));
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -161,6 +174,8 @@ export default function InventoryPage() {
     if (!form.name.trim()) return setError("Name is required.");
     const priceNum = Number(form.price);
     if (!Number.isFinite(priceNum) || priceNum <= 0) return setError("Enter a valid price.");
+    const percentNum = Number(form.offerPercent);
+    if (form.offerEnabled && !(percentNum >= 1 && percentNum <= 90)) return setError("Enter a discount between 1 and 90%.");
     const stockNum = Number(form.stock || 0);
     if (!Number.isFinite(stockNum) || stockNum < 0) return setError("Enter a valid stock number.");
 
@@ -172,7 +187,7 @@ export default function InventoryPage() {
       if (!Number.isFinite(depositNum) || depositNum <= 0) {
         return setError("Enter a pre-order amount, or switch pre-order off.");
       }
-      if (depositNum >= priceNum) {
+      if (depositNum >= sellingNow) {
         return setError("The pre-order amount must be less than the full price.");
       }
     }
@@ -202,7 +217,11 @@ export default function InventoryPage() {
       if (mode === "add") {
         await addProduct({ ...payload, id: Number(form.id) || undefined });
       } else {
-        await updateProduct(Number(form.id), payload);
+        await updateProduct(Number(form.id), {
+          ...payload,
+          offer: { listPrice: priceNum, percent: percentNum || 0, enabled: form.offerEnabled },
+          photos: form.photos,
+        });
       }
       close();
     } catch (err: any) {
@@ -381,11 +400,11 @@ export default function InventoryPage() {
                     <p className="text-[9px] font-black uppercase tracking-[0.3em] text-gold/60">Basics</p>
 
                     <Field label="Product Name">
-                      <input type="text" value={form.name} onChange={(e) => set("name", e.target.value)} className={inputCls} placeholder="7TH OCT" />
+                      <input type="text" value={form.name} onChange={(e) => set("name", e.target.value)} className={inputCls} placeholder="Oct 7" />
                     </Field>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                      <Field label="Price (PKR)">
+                      <Field label={mode === "edit" ? "Full price (PKR)" : "Price (PKR)"}>
                         <input type="number" value={form.price} onChange={(e) => set("price", e.target.value)} className={inputCls} />
                       </Field>
                       <Field label="Stock">
@@ -406,7 +425,24 @@ export default function InventoryPage() {
                       <input type="text" value={form.category} onChange={(e) => set("category", e.target.value)} className={inputCls} placeholder="Signature Collection" />
                     </Field>
 
-                    <Field label="Image URL" hint="A public Supabase storage link, or a local path like /section-img/photo.webp">
+                    {mode === "edit" && (
+                      <>
+                        <div className="rounded-xl border border-white/10 p-4 space-y-3">
+                          <label className="flex items-center gap-3 text-sm text-white/80 cursor-pointer">
+                            <input type="checkbox" className="w-4 h-4 accent-[#e2bb61]" checked={form.offerEnabled} onChange={(e) => set("offerEnabled", e.target.checked)} />
+                            {OFFER_LABEL} is on
+                          </label>
+                          {form.offerEnabled && (
+                            <Field label="Discount (%)">
+                              <input type="number" min={1} max={90} value={form.offerPercent} onChange={(e) => set("offerPercent", e.target.value)} className={inputCls} />
+                            </Field>
+                          )}
+                          <p className="text-xs text-white/60">Customers pay <strong className="text-gold">Rs {sellingNow.toLocaleString()}</strong>.</p>
+                        </div>
+                        <PhotoEditor photos={form.photos} onChange={(photos) => set("photos", photos)} />
+                      </>
+                    )}
+                    <Field label="Image URL" hint="Used in this admin list. The shop shows the photos above.">
                       <input type="text" value={form.image} onChange={(e) => set("image", e.target.value)} className={inputCls} />
                     </Field>
                   </div>
@@ -618,7 +654,7 @@ export default function InventoryPage() {
                       min="0"
                       value={newDeliveryFeeInput}
                       onChange={(e) => setNewDeliveryFeeInput(e.target.value)}
-                      placeholder="e.g. 400"
+                      placeholder="0 for free delivery"
                       className="w-full bg-white/[0.03] border border-white/10 focus:border-gold/50 rounded-2xl pl-12 pr-4 py-3.5 text-sm text-white font-bold outline-none"
                     />
                   </div>

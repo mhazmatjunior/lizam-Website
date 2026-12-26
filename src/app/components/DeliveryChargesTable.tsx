@@ -29,43 +29,27 @@ export default function DeliveryChargesTable() {
       });
   }, []);
 
-  const rows: Array<{ method: string; charge: string; note: string }> = [
+  const rows = [
+    { method: "Bank transfer, wallet or card", charge: "Free", note: "Paid in full when you order." },
     {
-      method: "Paid in advance (card, wallet or bank transfer)",
-      charge: "Free",
-      note: "Delivery is free nationwide, plus a 10% discount, when the full amount is paid before dispatch.",
-    },
-    {
-      method: "Cash on Delivery",
-      charge: `Rs ${codFee.toLocaleString("en-PK")}`,
-      note: `Rs ${COD_ADVANCE.toLocaleString("en-PK")} is paid in advance to book the order; the rest of the total is paid in cash at your door.`,
+      method: "Cash on delivery",
+      charge: codFee > 0 ? `Rs ${codFee.toLocaleString("en-US")}` : "Free",
+      note: COD_ADVANCE > 0
+        ? `Rs ${COD_ADVANCE.toLocaleString("en-US")} is paid in advance to book the order; the rest is paid in cash at your door.`
+        : "Paid in cash to the courier at your door. No advance is needed.",
     },
   ];
 
   return (
-    <div className="overflow-x-auto -mx-1 px-1">
-      <table className="w-full min-w-[520px] border-collapse text-left">
+    <div style={{ overflowX: "auto" }}>
+      <table style={{ width: "100%", minWidth: 460, borderCollapse: "collapse", textAlign: "left" }}>
         <thead>
-          <tr className="border-b border-white/10">
-            <th className="py-3 pr-4 text-[9px] uppercase tracking-[0.25em] font-black text-gold/80">
-              Delivery Method
-            </th>
-            <th className="py-3 pr-4 text-[9px] uppercase tracking-[0.25em] font-black text-gold/80 whitespace-nowrap">
-              Charge
-            </th>
-            <th className="py-3 text-[9px] uppercase tracking-[0.25em] font-black text-gold/80">
-              How it is paid
-            </th>
-          </tr>
+          <tr>{["Payment", "Delivery", "How it is paid"].map((h) => <th key={h} scope="col" className="mono" style={{ fontWeight: 400, padding: "12px 16px 12px 0" }}>{h}</th>)}</tr>
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.method} className="border-b border-white/[0.06] align-top">
-              <td className="py-4 pr-4 text-[12.5px] leading-relaxed text-white/80">{row.method}</td>
-              <td className="py-4 pr-4 text-[12.5px] font-bold text-gold whitespace-nowrap">
-                {row.charge}
-              </td>
-              <td className="py-4 text-[12px] leading-relaxed text-white/55">{row.note}</td>
+            <tr key={row.method} style={{ borderTop: "1px solid var(--rule)", verticalAlign: "top" }}>
+              {[row.method, row.charge, row.note].map((v) => <td key={v} style={{ padding: "14px 16px 14px 0" }}>{v}</td>)}
             </tr>
           ))}
         </tbody>

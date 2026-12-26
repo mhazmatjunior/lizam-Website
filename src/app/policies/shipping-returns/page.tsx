@@ -1,14 +1,13 @@
-import type { Metadata } from "next";
+import { pageMeta } from "@/lib/page-meta";
 import LegalPage, { Section, Bullets, Callout, PolicyLink, SubHeading } from "@/app/components/LegalPage";
 import DeliveryChargesTable from "@/app/components/DeliveryChargesTable";
 import { BUSINESS, ORDER_POLICY, RESPONSE_TIMES, isPlaceholder } from "@/data/legal";
 
-export const metadata: Metadata = {
-  title: "Shipping, Returns & Refunds",
-  alternates: { canonical: "/shipping-returns" },
-  description:
-    "RAANAE's shipping, exchange, return, refund and order cancellation policies: delivery charges and timelines, how to cancel, and how refunds are paid.",
-};
+export const metadata = pageMeta({
+  title: "Shipping, returns and refunds",
+  description: "Raanae delivery charges and times, 7-day returns, exchanges, cancellations and how refunds are paid.",
+  path: "/policies/shipping-returns",
+});
 
 export default function ShippingReturnsPage() {
   /** " or +92 ..." only once a real number exists; nothing while it is a placeholder. */
@@ -24,10 +23,10 @@ export default function ShippingReturnsPage() {
             This policy explains how we deliver your order, what delivery costs, how to
             cancel, and how returns, exchanges and refunds work. It applies to every order
             placed through this website and forms part of our{" "}
-            <PolicyLink href="/terms">Terms &amp; Conditions</PolicyLink>.
+            <PolicyLink href="/policies/terms">Terms &amp; Conditions</PolicyLink>.
           </p>
           <p>
-            In short: delivery is free when you pay in advance, you can cancel free of
+            In short: delivery is free across {BUSINESS.country}, you can cancel free of
             charge any time before dispatch, and if an order arrives damaged, incorrect or
             faulty we will replace it or refund you in full.
           </p>
@@ -52,15 +51,10 @@ export default function ShippingReturnsPage() {
 
       <Section n={2} title="Delivery and COD charges">
         <p>
-          Delivery is charged according to the method you choose, and the exact amount is
-          shown in your order summary before you confirm. The current charges are:
+          The price is the same however you pay, and any delivery charge is shown in your
+          order summary before you confirm. The current charges are:
         </p>
         <DeliveryChargesTable />
-        <Callout title="Free delivery when you pay in advance">
-          Pay the full amount up front — by card, mobile wallet or bank transfer — and we
-          deliver anywhere in {BUSINESS.country} at no delivery cost, with a 10% discount.
-          The COD charge applies only where payment is collected at your door.
-        </Callout>
       </Section>
 
       <Section n={3} title="Dispatch and delivery times">
@@ -138,7 +132,7 @@ export default function ShippingReturnsPage() {
               re-delivery or courier charge before it is dispatched a second time, because
               the first delivery has already been paid for.
             </>,
-            "If a Cash on Delivery parcel is refused at the door, or delivery fails because the address or phone number was incorrect, the advance payment is not refundable, as the delivery cost has already been incurred.",
+            "If a Cash on Delivery parcel is refused at the door, or delivery fails because the address or phone number was incorrect, nothing is owed for that order. We may ask for payment in advance on later orders.",
             "If you would rather not receive a returned prepaid parcel again, we refund the product amount in full.",
             "Please check the parcel in front of the courier where you can, and refuse it if the outer packaging is visibly damaged or the seal is broken.",
           ]}
@@ -168,9 +162,7 @@ export default function ShippingReturnsPage() {
             </>,
             "Once a parcel has been handed to the courier it can no longer be cancelled. You can instead refuse it at the door, or return it under the returns section below.",
             <>
-              Where you cancel in time, any amount you have paid — including the advance
-              delivery charge, if the parcel has not yet been dispatched — is refunded in
-              full.
+              Where you cancel in time, any amount you have paid is refunded in full.
             </>,
           ]}
         />
@@ -397,7 +389,7 @@ export default function ShippingReturnsPage() {
           handled, please raise it with us. We acknowledge every complaint within{" "}
           {RESPONSE_TIMES.acknowledgement} and aim to resolve it within{" "}
           {RESPONSE_TIMES.resolution}. Our full process, and how to escalate, is on our{" "}
-          <PolicyLink href="/complaints">Complaint Handling</PolicyLink> page.
+          <PolicyLink href="/policies/complaints">Complaint Handling</PolicyLink> page.
         </p>
         <Callout title="Questions about an order">
           Email{" "}

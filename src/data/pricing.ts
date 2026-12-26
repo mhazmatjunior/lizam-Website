@@ -2,13 +2,11 @@
 // Delivery pricing. Single source of truth for what a customer pays on top of
 // the product price. The product price itself lives in the database.
 //
-// The rule is: pay the full amount up front and delivery is free; pay at the
-// door and a Rs 400 COD charge is added (Rs 3200 online vs Rs 3600 COD for the
-// current product, advertised as "10% off + free delivery" for paying online).
-// Bank transfer is also payment in advance, so it gets free delivery too.
-//
-// A COD order is booked with a fixed Rs 300 advance; the rest of the total is
-// paid in cash at the door.
+// The rule (redesign brief, Dec 2026): one price however you pay, with free
+// delivery. Cash on delivery has no fee and no advance. The fee can still be
+// changed in the admin (Inventory -> Delivery Charges); COD_DELIVERY_FEE is
+// only the default when nothing is saved there. Setting COD_ADVANCE above zero
+// brings back the advance and its receipt upload at checkout.
 //
 // Hand delivery by the founder used to be a third option, priced by city.
 // It has been withdrawn. Orders placed under it keep the payment_method
@@ -20,13 +18,10 @@
 export type PaymentMethod = 'safepay' | 'bank_transfer' | 'cod_standard';
 
 /** Charge added when the customer pays cash at the door. */
-export const COD_DELIVERY_FEE = 400;
+export const COD_DELIVERY_FEE = 0;
 
 /** Paid in advance to book a COD order; the rest is collected in cash. */
-export const COD_ADVANCE = 300;
-
-/** The online-payment saving, as advertised. Copy only -- not applied to prices. */
-export const ONLINE_DISCOUNT_PERCENT = 10;
+export const COD_ADVANCE: number = 0;
 
 /** Delivery charge for a given payment method. */
 export function deliveryFee(method: PaymentMethod): number {

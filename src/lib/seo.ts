@@ -2,6 +2,8 @@ import { cache } from 'react';
 import { supabaseAdmin } from '@/lib/supabase';
 import { siteUrl } from '@/data/site';
 import { BUSINESS, ORDER_POLICY } from '@/data/legal';
+import { productHref, productName } from '@/data/store';
+import { offerFor, readOffers, type Offer } from '@/lib/offers';
 
 // ---------------------------------------------------------------------------
 // Server-side product reads for metadata, the sitemap and structured data.
@@ -21,6 +23,8 @@ export interface SeoProduct {
   image: string;
   stock: number;
   preorderEnabled: boolean;
+  category: string;
+  offer?: Offer;
 }
 
 export interface RatingSummary {
@@ -31,13 +35,14 @@ export interface RatingSummary {
 function mapRow(row: any): SeoProduct {
   return {
     id: Number(row.id),
-    name: row.name,
+    name: productName(row.id, row.name),
     price: Number(row.price),
     description: row.description || '',
     longDescription: row.long_description || '',
     image: row.image || '',
     stock: Number(row.stock || 0),
     preorderEnabled: Boolean(row.preorder_enabled),
+    category: row.category || '',
   };
 }
 
@@ -50,7 +55,8 @@ export const getSeoProduct = cache(async (id: number): Promise<SeoProduct | null
     .eq('id', id)
     .maybeSingle();
   if (error || !data) return null;
-  return mapRow(data);
+  const product = mapRow(data);
+  return { ...product, offer: offerFor(await readOffers(), product.id, product.price) };
 });
 
 /** Every product, for the sitemap. Empty on a failed read rather than throwing. */
@@ -99,12 +105,11 @@ function dayRange(value: string): [number, number] {
 /**
  * schema.org Product + Offer for one product.
  *
- * Shipping is quoted at the prepaid rate (free), which is the price shown on
- * the page; COD adds a fee at checkout. AggregateRating is included only when
+ * Delivery is free on every payment method. AggregateRating is included only when
  * there are approved, on-page reviews.
  */
 export function productJsonLd(product: SeoProduct, images: string[], rating: RatingSummary) {
-  const url = `${siteUrl()}/products/${product.id}`;
+  const url = `${siteUrl()}${productHref(product.id)}`;
   const [handlingMin, handlingMax] = dayRange(ORDER_POLICY.dispatch);
   const [, transitMax] = dayRange(ORDER_POLICY.deliveryRemote);
   const [transitMin] = dayRange(ORDER_POLICY.deliveryMajorCities);
@@ -150,7 +155,7 @@ export function productJsonLd(product: SeoProduct, images: string[], rating: Rat
         returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
         merchantReturnDays: days(ORDER_POLICY.returnWindow),
         returnMethod: 'https://schema.org/ReturnByMail',
-        merchantReturnLink: `${siteUrl()}/shipping-returns`,
+        merchantReturnLink: `${siteUrl()}/policies/shipping-returns`,
       },
     },
     ...(rating.count > 0 && {

@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
+import { isAdminRequest } from '@/lib/auth';
+import { offerFor, readOffers } from '@/lib/offers';
+import { photosFor, readPhotoMap } from '@/lib/content';
+import { productName } from '@/data/store';
 import { PRODUCTS as INITIAL_PRODUCTS } from '@/data/products';
 
 // GET - Retrieve all products, auto-seeding if empty
@@ -65,10 +69,13 @@ export async function GET() {
     }
 
     // Map database snake_case to frontend camelCase Schema
+    const [offers, photoMap] = await Promise.all([readOffers(), readPhotoMap()]);
     const mappedProducts = products.map(p => ({
       id: p.id,
-      name: p.name,
+      name: productName(p.id, p.name),
       price: p.price,
+      offer: offerFor(offers, p.id, Number(p.price)),
+      photos: photosFor(photoMap, p.id, p.image || '', p.name),
       category: p.category,
       description: p.description,
       longDescription: p.long_description,
@@ -92,6 +99,10 @@ export async function GET() {
 // POST - Create a new product
 export async function POST(req: NextRequest) {
   try {
+    if (!(await isAdminRequest())) {
+      return NextResponse.json({ error: 'Not authorised' }, { status: 401 });
+    }
+
     const body = await req.json();
     const {
       id, name, price, category, description, longDescription,
@@ -103,7 +114,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Name and price are required' }, { status: 400 });
     }
 
-    // The products table uses explicit ids (7TH OCT is 71099) rather than an
+    // The products table uses explicit ids (Oct 7 is 71099) rather than an
     // identity column, so an insert with no id would violate the primary key.
     // Use the supplied id, otherwise take the next one after the current max.
     let newId = Number(id);

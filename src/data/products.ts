@@ -13,6 +13,10 @@ export interface Product {
   };
   image: string;
   stock: number;
+  /** Full price and saving, when a discount is running. */
+  offer?: { listPrice: number; percent: number };
+  /** Gallery photos, first one first. */
+  photos?: Array<{ src: string; alt: string }>;
   characteristics?: {
     intensity: string;
     profile: string;
@@ -169,8 +173,8 @@ export const PRODUCTS: Product[] = [
   },
   {
     id: 71099,
-    name: "7TH OCT",
-    price: 18500,
+    name: "Oct 7",
+    price: 3960,
     category: "Signature Collection",
     description: "A captivating, ultra-long lasting signature scent of resistance and pride. No Harmful Effects and No Side Effects.",
     longDescription: "Crafted with clean, skin-friendly natural oil formulations, this fragrance represents a story of resistance. Combining a captivating, long-lasting performance with exquisite gourmand and woody notes, it represents luxury designed for confidence, with No Harmful Effects and No Side Effects.",

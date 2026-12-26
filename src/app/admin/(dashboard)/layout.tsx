@@ -10,6 +10,7 @@ import {
   Package,
   ShoppingCart,
   Star,
+  FileText,
   ShieldCheck,
   Calculator,
   LogOut,
@@ -28,6 +29,7 @@ const NAV_ITEMS = [
   { name: "Inventory", href: "/admin/inventory", icon: Package },
   { name: "Profit & Loss", href: "/admin/profit-loss", icon: TrendingUp },
   { name: "Reviews", href: "/admin/reviews", icon: Star },
+  { name: "Site Text", href: "/admin/content", icon: FileText },
 ];
 
 export default function AdminLayout({

@@ -1,14 +1,12 @@
-import type { Metadata } from "next";
+import { pageMeta } from "@/lib/page-meta";
 import LegalPage, { Section, Bullets, Callout, PolicyLink, SubHeading } from "@/app/components/LegalPage";
 import { BUSINESS, ORDER_POLICY, RESPONSE_TIMES, isPlaceholder } from "@/data/legal";
-import { COD_ADVANCE } from "@/data/pricing";
 
-export const metadata: Metadata = {
-  title: "Terms & Conditions",
-  alternates: { canonical: "/terms" },
-  description:
-    "The terms on which RAANAE sells fragrances through this website, including orders, pricing, payment, delivery, returns and liability.",
-};
+export const metadata = pageMeta({
+  title: "Terms and conditions",
+  description: "The terms on which Raanae sells fragrances on this website: orders, pricing, payment, delivery, returns and liability.",
+  path: "/policies/terms",
+});
 
 export default function TermsPage() {
   return (
@@ -80,7 +78,7 @@ export default function TermsPage() {
         />
         <p>
           Full contact details and support hours are on our{" "}
-          <PolicyLink href="/contact">Contact Us</PolicyLink> page.
+          <PolicyLink href="/pages/contact">Contact Us</PolicyLink> page.
         </p>
       </Section>
 
@@ -121,7 +119,7 @@ export default function TermsPage() {
           Such minor variations do not by themselves make a product defective. Where a
           variation goes further than this &mdash; a damaged, leaking, incomplete or
           incorrect item &mdash; it is covered by our{" "}
-          <PolicyLink href="/shipping-returns">Shipping, Returns &amp; Refunds</PolicyLink>{" "}
+          <PolicyLink href="/policies/shipping-returns">Shipping, Returns &amp; Refunds</PolicyLink>{" "}
           policy.
         </p>
         <p>Please also note:</p>
@@ -165,7 +163,7 @@ export default function TermsPage() {
               Delivery charges, Cash on Delivery charges and any other applicable charges
               are shown separately before you confirm your order and depend on the method
               you choose. The current charges are listed in our{" "}
-              <PolicyLink href="/shipping-returns">
+              <PolicyLink href="/policies/shipping-returns">
                 Shipping, Returns &amp; Refunds
               </PolicyLink>{" "}
               policy.
@@ -181,9 +179,8 @@ export default function TermsPage() {
           Adding an item to your bag and submitting the checkout form is a request to buy,
           not a concluded contract. An order may be verified before it is accepted and
           dispatched. A contract between you and {BUSINESS.brandName} comes into effect
-          only when we confirm your order &mdash; that is, once payment is received or
-          verified (or, for Cash on Delivery, once the advance is
-          received) and we have sent you an order confirmation.
+          only when we confirm your order &mdash; that is, once we have sent you an order
+          confirmation and, where you pay in advance, your payment is received or verified.
         </p>
         <p>We may contact you, using the details you gave us, to confirm:</p>
         <Bullets
@@ -231,10 +228,9 @@ export default function TermsPage() {
 
         <SubHeading>Cash on Delivery</SubHeading>
         <p>
-          An advance of Rs {COD_ADVANCE.toLocaleString("en-PK")} is paid to book the order,
-          and the rest of the total is paid in cash to the courier at your door. Please have
-          the exact amount ready. The advance covers the cost of sending the parcel and is
-          not refundable once the parcel has been dispatched.
+          You pay the full total in cash to the courier at your door; no advance is needed.
+          Please have the exact amount ready. We may contact you by phone or WhatsApp to
+          confirm the order before it is dispatched.
         </p>
       </Section>
 
@@ -274,7 +270,7 @@ export default function TermsPage() {
         <p>
           Risk in the goods passes to you on delivery. Full details of charges, tracking,
           failed deliveries, re-delivery and delays are set out in our{" "}
-          <PolicyLink href="/shipping-returns">Shipping, Returns &amp; Refunds</PolicyLink>{" "}
+          <PolicyLink href="/policies/shipping-returns">Shipping, Returns &amp; Refunds</PolicyLink>{" "}
           policy.
         </p>
       </Section>
@@ -292,7 +288,7 @@ export default function TermsPage() {
           had its seal broken cannot be returned or exchanged unless it is faulty, damaged
           or not the item you ordered. The complete rules, including how to make a request
           and how refunds are paid, are in our{" "}
-          <PolicyLink href="/shipping-returns">Shipping, Returns &amp; Refunds</PolicyLink>{" "}
+          <PolicyLink href="/policies/shipping-returns">Shipping, Returns &amp; Refunds</PolicyLink>{" "}
           policy, which forms part of these terms.
         </p>
       </Section>
@@ -401,7 +397,7 @@ export default function TermsPage() {
           policies. We choose our partners carefully, but we are not responsible for their
           independent practices, policies or systems beyond what the law requires. The
           parties involved, and the data each one receives, are listed in our{" "}
-          <PolicyLink href="/privacy">Privacy Policy</PolicyLink>.
+          <PolicyLink href="/policies/privacy">Privacy Policy</PolicyLink>.
         </p>
       </Section>
 
@@ -434,7 +430,7 @@ export default function TermsPage() {
           complaint within {RESPONSE_TIMES.acknowledgement} and aim to resolve it within{" "}
           {RESPONSE_TIMES.resolution}. Our full process, including how to escalate a
           complaint, is set out on our{" "}
-          <PolicyLink href="/complaints">Complaint Handling</PolicyLink> page.
+          <PolicyLink href="/policies/complaints">Complaint Handling</PolicyLink> page.
         </p>
       </Section>
 
@@ -471,7 +467,7 @@ export default function TermsPage() {
           </a>
           {isPlaceholder(BUSINESS.phone) ? "" : ` or ${BUSINESS.phone}`}. We answer
           enquiries within {RESPONSE_TIMES.enquiry} during {BUSINESS.hours}. More ways to
-          contact us are on our <PolicyLink href="/contact">Contact Us</PolicyLink> page.
+          contact us are on our <PolicyLink href="/pages/contact">Contact Us</PolicyLink> page.
         </p>
       </Section>
     </LegalPage>

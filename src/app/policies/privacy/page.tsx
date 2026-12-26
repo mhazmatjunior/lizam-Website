@@ -1,13 +1,12 @@
-import type { Metadata } from "next";
+import { pageMeta } from "@/lib/page-meta";
 import LegalPage, { Section, Bullets, Callout, PolicyLink, SubHeading } from "@/app/components/LegalPage";
 import { BUSINESS, DATA_PROCESSORS, RESPONSE_TIMES, isPlaceholder } from "@/data/legal";
 
-export const metadata: Metadata = {
-  title: "Privacy Policy",
-  alternates: { canonical: "/privacy" },
-  description:
-    "What information RAANAE collects when you use this website, place an order or contact us, how we use and share it, how long we keep it, and the choices available to you.",
-};
+export const metadata = pageMeta({
+  title: "Privacy policy",
+  description: "What information Raanae collects when you visit, order or contact us, how it is used and shared, and the choices you have.",
+  path: "/policies/privacy",
+});
 
 export default function PrivacyPage() {
   return (
@@ -286,7 +285,7 @@ export default function PrivacyPage() {
         </p>
         <p>
           If you are unhappy with how we have handled your information, you can raise it
-          through our <PolicyLink href="/complaints">Complaint Handling</PolicyLink>{" "}
+          through our <PolicyLink href="/policies/complaints">Complaint Handling</PolicyLink>{" "}
           process.
         </p>
       </Section>
@@ -346,7 +345,7 @@ export default function PrivacyPage() {
         <p>
           Customer support hours are {BUSINESS.hours}. We aim to respond to
           privacy-related enquiries within {RESPONSE_TIMES.enquiry}. More ways to reach us
-          are on our <PolicyLink href="/contact">Contact Us</PolicyLink> page.
+          are on our <PolicyLink href="/pages/contact">Contact Us</PolicyLink> page.
         </p>
       </Section>
     </LegalPage>

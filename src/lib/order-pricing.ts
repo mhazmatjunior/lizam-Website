@@ -1,6 +1,7 @@
 import { supabaseAdmin } from '@/lib/supabase';
 import { type PaymentMethod } from '@/data/pricing';
 import { readDeliveryFee } from '@/lib/settings';
+import { productName } from '@/data/store';
 
 export interface OrderLineInput {
   id: number;
@@ -11,7 +12,7 @@ export interface PricedOrder {
   subtotal: number;
   delivery: number;
   total: number;
-  /** "7TH OCT x1, VELVET ROSE x2" — for the order's product column. */
+  /** "Oct 7 x1, Velvet Rose x2" — for the order's product column. */
   summary: string;
 }
 
@@ -69,7 +70,7 @@ export async function priceOrder(
     if (!product) throw new Error(`Product ${id} is no longer available`);
 
     subtotal += Number(product.price) * qty;
-    parts.push(`${product.name} x${qty}`);
+    parts.push(`${productName(id, product.name)} x${qty}`);
   }
 
   // Paid in advance -> free delivery; COD pays the fee set in the admin, the

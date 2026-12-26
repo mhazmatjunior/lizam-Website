@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Ecommerce events, sent to GA4 and the Meta Pixel together.
+// Ecommerce events, sent to GA4, the Meta Pixel and the TikTok Pixel together.
 //
 //   GA4             Meta              Fired from
 //   view_item       ViewContent       product page, home page (one-product landing)
@@ -16,12 +16,19 @@
 
 /** GA4 Measurement ID (Admin -> Data streams -> Raanae Web). NEXT_PUBLIC_GA4_ID overrides it. */
 export const GA4_ID = process.env.NEXT_PUBLIC_GA4_ID || 'G-MGYJ4HSDNL';
+
+/** TikTok Pixel ID (TikTok Ads Manager -> Events). Off until the variable is set. */
+export const TIKTOK_PIXEL_ID = /^[A-Z0-9]+$/i.test(process.env.NEXT_PUBLIC_TIKTOK_PIXEL_ID || '')
+  ? process.env.NEXT_PUBLIC_TIKTOK_PIXEL_ID!
+  : '';
+
 const CURRENCY = 'PKR';
 
 declare global {
   interface Window {
     gtag?: (...args: unknown[]) => void;
     dataLayer?: unknown[];
+    ttq?: { track: (event: string, params?: Record<string, unknown>, opts?: Record<string, unknown>) => void };
   }
 }
 
@@ -43,6 +50,20 @@ function meta(event: string, params: Record<string, unknown>, eventId?: string) 
   else window.fbq?.('track', event, params);
 }
 
+function tiktok(event: string, items: AnalyticsItem[], value: number, extra: Record<string, unknown> = {}, eventId?: string) {
+  if (typeof window === 'undefined') return;
+  window.ttq?.track(
+    event,
+    {
+      contents: items.map((i) => ({ content_id: String(i.id), content_name: i.name, content_type: 'product', quantity: i.quantity, price: i.price })),
+      value,
+      currency: CURRENCY,
+      ...extra,
+    },
+    eventId ? { event_id: eventId } : undefined
+  );
+}
+
 const gaItems = (items: AnalyticsItem[]) =>
   items.map((i) => ({ item_id: String(i.id), item_name: i.name, price: i.price, quantity: i.quantity }));
 
@@ -54,6 +75,7 @@ const total = (items: AnalyticsItem[]) => items.reduce((s, i) => s + i.price * i
 export function trackViewItem(item: Omit<AnalyticsItem, 'quantity'>) {
   const items = [{ ...item, quantity: 1 }];
   ga('view_item', { currency: CURRENCY, value: item.price, items: gaItems(items) });
+  tiktok('ViewContent', items, item.price);
   meta('ViewContent', {
     content_ids: [String(item.id)],
     content_name: item.name,
@@ -67,6 +89,7 @@ export function trackViewItem(item: Omit<AnalyticsItem, 'quantity'>) {
 export function trackAddToCart(item: AnalyticsItem) {
   const items = [item];
   ga('add_to_cart', { currency: CURRENCY, value: total(items), items: gaItems(items) });
+  tiktok('AddToCart', items, total(items));
   meta('AddToCart', {
     content_ids: [String(item.id)],
     content_name: item.name,
@@ -80,6 +103,7 @@ export function trackAddToCart(item: AnalyticsItem) {
 export function trackBeginCheckout(items: AnalyticsItem[]) {
   if (!items.length) return;
   ga('begin_checkout', { currency: CURRENCY, value: total(items), items: gaItems(items) });
+  tiktok('InitiateCheckout', items, total(items));
   meta('InitiateCheckout', {
     content_ids: items.map((i) => String(i.id)),
     content_type: 'product',
@@ -122,7 +146,7 @@ function trackedOrders(): string[] {
  * Fires Purchase once for an order placed in this browser. `value` is the
  * server's order total (delivery included). Returns true if it fired.
  */
-export function trackPurchase(orderId: string, value: number): boolean {
+export function trackPurchase(orderId: string, value: number, paymentType: string): boolean {
   if (typeof window === 'undefined') return false;
   let items: AnalyticsItem[] = [];
   try {
@@ -136,7 +160,8 @@ export function trackPurchase(orderId: string, value: number): boolean {
   const done = trackedOrders();
   if (done.includes(orderId)) return false;
 
-  ga('purchase', { transaction_id: orderId, currency: CURRENCY, value, items: gaItems(items) });
+  ga('purchase', { transaction_id: orderId, currency: CURRENCY, value, payment_type: paymentType, items: gaItems(items) });
+  tiktok('CompletePayment', items, value, { payment_type: paymentType }, orderId);
   meta(
     'Purchase',
     {
@@ -146,6 +171,7 @@ export function trackPurchase(orderId: string, value: number): boolean {
       num_items: items.reduce((s, i) => s + i.quantity, 0),
       value,
       currency: CURRENCY,
+      payment_type: paymentType,
     },
     orderId
   );

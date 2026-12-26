@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { isAdminRequest } from '@/lib/auth';
-import { createOrder, OrderInputError, sendConfirmation } from '@/lib/orders';
+import { sendMetaPurchase } from '@/lib/meta-capi';
+import { createOrder, OrderInputError, sendConfirmation, takeStock } from '@/lib/orders';
 import { 
   sendPaymentVerifiedEmail, 
   sendOrderShippedEmail 
@@ -13,7 +14,8 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const { orderId, order } = await createOrder(body);
-    await sendConfirmation(order);
+    await takeStock(body.items);
+    await Promise.all([sendConfirmation(order), sendMetaPurchase(order)]);
     return NextResponse.json({ success: true, orderId });
   } catch (error: any) {
     if (error instanceof OrderInputError) {

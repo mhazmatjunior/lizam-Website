@@ -13,7 +13,7 @@ const MIN_SCROLL = 300;
  * button is visible, so the two never compete, and while `suppressed` (the
  * cart drawer is open).
  *
- * Returns the flag and a callback ref for the main button. A callback ref,
+ * Returns the flag, whether the button is on screen, and a callback ref for the main button. A callback ref,
  * not useRef, because the button mounts only after the product loads and the
  * observer has to attach then.
  */
@@ -44,5 +44,5 @@ export function useStickyBuyBar(suppressed = false) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  return { shown: scrolled && !ctaVisible && !suppressed, ctaRef: setCta };
+  return { shown: scrolled && !ctaVisible && !suppressed, ctaVisible: Boolean(cta) && ctaVisible, ctaRef: setCta };
 }

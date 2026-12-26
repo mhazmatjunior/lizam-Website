@@ -2,8 +2,10 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from "lucide-react";
+import type { Photo } from "@/data/store";
 
 /** A drag has to clear one of these before it counts as a swipe to the next shot. */
 const SWIPE_DISTANCE = 55;
@@ -30,12 +32,16 @@ const slideVariants = {
 
 type Props = { images: string[]; alt: string };
 
+/** Client-only without an effect: the viewer opens on a click, never on the server. */
+const overlayRoot = () => document.body;
+
 /**
  * Product image slider. The dots used to be the only way to change photo, and
  * their 10px hit area made them near-impossible to tap on a phone, so the
  * slider now also swipes, has arrows, and opens a pinch/double-tap zoom view.
  */
-export default function ProductGallery({ images, alt }: Props) {
+export default function ProductGallery({ photos, name }: { photos: Photo[]; name: string }) {
+  const images = photos.map((p) => p.src);
   const count = images.length;
   // Direction rides along with the index so the outgoing photo knows which way to leave.
   const [[index, direction], setSlide] = useState<[number, number]>([0, 0]);
@@ -66,20 +72,8 @@ export default function ProductGallery({ images, alt }: Props) {
   );
 
   return (
-    <div className="relative group h-full flex items-center">
-      <motion.div
-        ref={frameRef}
-        initial={{ opacity: 0, scale: 0.9, y: 20 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: 0.8, ease: "easeOut" }}
-        className="aspect-square lg:aspect-[4/5] w-full max-h-[60vh] bg-white/[0.02] border border-white/5 rounded-[40px] relative overflow-hidden"
-        role="group"
-        aria-roledescription="carousel"
-        aria-label={`${alt} photos`}
-      >
-        {/* Background Glow */}
-        <div className="absolute inset-0 bg-radial-gradient from-gold/10 to-transparent opacity-30 blur-3xl" />
-
+    <div>
+      <div ref={frameRef} className="gallery-frame" role="group" aria-roledescription="carousel" aria-label={`${name} photos`}>
         <AnimatePresence initial={false} custom={{ dir: direction, w: frameWidth }}>
           <motion.div
             key={`${images[index]}-${index}`}
@@ -113,89 +107,60 @@ export default function ProductGallery({ images, alt }: Props) {
               }
               setZoomOpen(true);
             }}
-            className="absolute inset-0 z-10 p-8 md:p-12 cursor-zoom-in touch-pan-y"
+            className="absolute inset-0 z-10 cursor-zoom-in touch-pan-y"
           >
             <Image
               src={images[index]}
-              alt={`${alt} — image ${index + 1} of ${count}`}
+              alt={photos[index].alt}
               fill
-              sizes="(max-width: 1024px) 92vw, 45vw"
+              sizes="(max-width: 860px) 100vw, 48vw"
               draggable={false}
               priority={index === 0}
-              className="object-contain select-none pointer-events-none filter drop-shadow-[0_30px_60px_rgba(0,0,0,0.5)] transition-transform duration-700 group-hover:scale-105"
+              className="select-none pointer-events-none"
             />
           </motion.div>
         </AnimatePresence>
 
-        {/* Zoom affordance — the whole photo is tappable, this just says so. */}
-        <button
-          type="button"
-          onClick={() => setZoomOpen(true)}
-          aria-label="Zoom in on this image"
-          className="absolute top-4 right-4 md:top-5 md:right-5 z-30 flex items-center gap-2 px-3 py-2.5 rounded-full bg-black/50 backdrop-blur-md border border-white/10 text-white/70 hover:text-gold hover:border-gold/40 transition-colors"
-        >
-          <ZoomIn className="w-4 h-4" />
-          <span className="hidden md:inline text-[9px] uppercase tracking-[0.25em] font-black">Zoom</span>
+        <button type="button" onClick={() => setZoomOpen(true)} aria-label="Zoom in on this photo" className="g-btn" style={{ top: 0, right: 0 }}>
+          <ZoomIn className="w-5 h-5" aria-hidden="true" />
         </button>
-
         {count > 1 && (
           <>
-            <button
-              type="button"
-              onClick={() => paginate(-1)}
-              aria-label="Previous image"
-              className="absolute left-2 md:left-4 top-1/2 -translate-y-1/2 z-30 p-3 rounded-full bg-black/40 hover:bg-black/70 backdrop-blur-md border border-white/10 text-white/70 hover:text-white transition-colors"
-            >
-              <ChevronLeft className="w-5 h-5" />
+            <span className="g-count mono" aria-live="polite">{index + 1} / {count}</span>
+            <button type="button" onClick={() => paginate(-1)} aria-label="Previous photo" className="g-btn" style={{ bottom: 0, right: 45 }}>
+              <ChevronLeft className="w-5 h-5" aria-hidden="true" />
             </button>
-            <button
-              type="button"
-              onClick={() => paginate(1)}
-              aria-label="Next image"
-              className="absolute right-2 md:right-4 top-1/2 -translate-y-1/2 z-30 p-3 rounded-full bg-black/40 hover:bg-black/70 backdrop-blur-md border border-white/10 text-white/70 hover:text-white transition-colors"
-            >
-              <ChevronRight className="w-5 h-5" />
+            <button type="button" onClick={() => paginate(1)} aria-label="Next photo" className="g-btn" style={{ bottom: 0, right: 0 }}>
+              <ChevronRight className="w-5 h-5" aria-hidden="true" />
             </button>
-
-            {/* Gallery picker. Each dot now sits in a ~30px pad so it can
-                actually be hit with a thumb; the dark pill keeps them legible
-                over both bright and dark photos. */}
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center px-1.5 py-0.5 rounded-full bg-black/50 backdrop-blur-md border border-white/10">
-              {images.map((src, i) => (
-                <button
-                  key={`${src}-${i}`}
-                  type="button"
-                  onClick={() => jumpTo(i)}
-                  aria-label={`Show image ${i + 1}`}
-                  aria-current={i === index}
-                  className="p-2.5 grid place-items-center"
-                >
-                  <span
-                    className={`block w-2.5 h-2.5 rounded-full transition-all ${
-                      i === index
-                        ? "bg-gold scale-125 shadow-[0_0_8px_rgba(226,187,97,0.8)]"
-                        : "bg-white/60 hover:bg-white"
-                    }`}
-                  />
-                </button>
-              ))}
-            </div>
           </>
         )}
-      </motion.div>
+      </div>
+      {count > 1 && (
+        <div className="thumbs">
+          {photos.map((p, i) => (
+            <button key={p.src} type="button" onClick={() => jumpTo(i)} aria-label={`Show photo ${i + 1}`} aria-current={i === index}>
+              <Image src={p.src} alt="" fill sizes="90px" />
+            </button>
+          ))}
+        </div>
+      )}
 
-      <AnimatePresence>
-        {zoomOpen && (
+      {/* In a portal: the gallery column is sticky, which would trap the
+          viewer underneath the site header. */}
+      {zoomOpen && createPortal(
+        <div className="store overlay">
           <ZoomViewer
             images={images}
-            alt={alt}
+            alt={name}
             index={index}
             onNavigate={paginate}
             onJump={jumpTo}
             onClose={() => setZoomOpen(false)}
           />
-        )}
-      </AnimatePresence>
+        </div>,
+        overlayRoot(),
+      )}
     </div>
   );
 }
@@ -440,7 +405,7 @@ function ZoomViewer({
     >
       {/* Top bar */}
       <div className="relative z-20 shrink-0 flex items-center justify-between px-5 md:px-8 py-4">
-        <span className="text-[10px] uppercase tracking-[0.3em] font-black text-white/50">
+        <span className="text-[12px] uppercase tracking-[0.3em] text-white/80">
           {index + 1} / {count}
         </span>
         <div className="flex items-center gap-2">
@@ -449,7 +414,7 @@ function ZoomViewer({
             onClick={() => zoomAt(view.scale - 0.6)}
             disabled={!zoomedIn}
             aria-label="Zoom out"
-            className="p-2.5 rounded-full border border-white/10 text-white/70 hover:text-white hover:bg-white/5 disabled:opacity-30 transition-colors"
+            className="p-3.5 rounded-full border border-white/10 text-white/70 hover:text-white hover:bg-white/5 disabled:opacity-30 transition-colors"
           >
             <ZoomOut className="w-4 h-4" />
           </button>
@@ -458,7 +423,7 @@ function ZoomViewer({
             onClick={() => zoomAt(view.scale + 0.6)}
             disabled={view.scale >= MAX_SCALE}
             aria-label="Zoom in"
-            className="p-2.5 rounded-full border border-white/10 text-white/70 hover:text-white hover:bg-white/5 disabled:opacity-30 transition-colors"
+            className="p-3.5 rounded-full border border-white/10 text-white/70 hover:text-white hover:bg-white/5 disabled:opacity-30 transition-colors"
           >
             <ZoomIn className="w-4 h-4" />
           </button>
@@ -466,7 +431,7 @@ function ZoomViewer({
             type="button"
             onClick={onClose}
             aria-label="Close zoom"
-            className="p-2.5 rounded-full border border-white/10 text-white/70 hover:text-white hover:bg-white/5 transition-colors"
+            className="p-3.5 rounded-full border border-white/10 text-white/70 hover:text-white hover:bg-white/5 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -542,7 +507,7 @@ function ZoomViewer({
 
       {/* Bottom bar: the hint plus thumbnails to jump between shots. */}
       <div className="relative z-20 shrink-0 flex flex-col items-center gap-3 px-5 pb-6 pt-2">
-        <p className="text-[9px] uppercase tracking-[0.25em] font-bold text-white/35 text-center">
+        <p className="text-[12px] uppercase tracking-[0.25em] text-white/75 text-center">
           {zoomedIn ? "Drag to move — double tap to fit" : "Pinch or double tap to zoom"}
         </p>
         {count > 1 && (

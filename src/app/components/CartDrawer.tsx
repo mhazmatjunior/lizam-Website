@@ -1,146 +1,82 @@
 "use client";
 
-import React from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { X, ShoppingBag, Plus, Minus, Trash2, ArrowRight } from "lucide-react";
-import { useCart } from "@/context/CartContext";
 import Image from "next/image";
 import Link from "next/link";
+import { useEffect, useRef } from "react";
+import { useCart } from "@/context/CartContext";
+import { OCT7_HREF } from "@/data/store";
+import { Price } from "./store-ui";
 
 export default function CartDrawer() {
   const { cart, isCartOpen, setIsCartOpen, updateQuantity, removeFromCart, subtotal } = useCart();
+  const panel = useRef<HTMLDivElement>(null);
+
+  // Keyboard: focus moves in, stays in, and returns to what opened the bag.
+  useEffect(() => {
+    if (!isCartOpen) return;
+    const opener = document.activeElement as HTMLElement | null;
+    panel.current?.querySelector<HTMLElement>("button")?.focus();
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return setIsCartOpen(false);
+      if (e.key !== "Tab" || !panel.current) return;
+      const items = panel.current.querySelectorAll<HTMLElement>("a, button:not(:disabled)");
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
+      opener?.focus?.();
+    };
+  }, [isCartOpen, setIsCartOpen]);
+
+  if (!isCartOpen) return null;
+  const close = () => setIsCartOpen(false);
 
   return (
-    <AnimatePresence>
-      {isCartOpen && (
-        <>
-          {/* Backdrop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setIsCartOpen(false)}
-            className="fixed inset-0 bg-black/80 backdrop-blur-md z-[100]"
-          />
-
-          {/* Drawer  */}
-          <motion.div
-            initial={{ x: "100%" }}
-            animate={{ x: 0 }}
-            exit={{ x: "100%" }}
-            transition={{ type: "spring", damping: 25, stiffness: 200 }}
-            className="fixed right-0 top-0 h-full w-full md:w-[450px] bg-[#050505] border-l border-white/5 z-[101] flex flex-col shadow-[-20px_0_50px_rgba(0,0,0,0.5)]"
-          >
-            {/* Header */}
-            <div className="p-8 border-b border-white/5 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <ShoppingBag className="w-5 h-5 text-gold" />
-                <h2 className="text-xl font-black uppercase tracking-tighter">Your Bag</h2>
-                <span className="text-[10px] bg-gold/10 text-gold px-2 py-0.5 rounded-full font-bold">
-                  {cart.length} {cart.length === 1 ? 'Item' : 'Items'}
-                </span>
-              </div>
-              <button
-                onClick={() => setIsCartOpen(false)}
-                className="p-2 hover:bg-white/5 rounded-full transition-colors group"
-              >
-                <X className="w-5 h-5 text-white/50 group-hover:text-white" />
-              </button>
+    <div className="store overlay">
+      <div className="drawer-back" onClick={close} />
+      <div ref={panel} className="drawer" role="dialog" aria-modal="true" aria-label="Your bag">
+        <div className="sum" style={{ alignItems: "center", borderBottom: "1px solid var(--rule)" }}>
+          <h2 className="sub">Your bag</h2>
+          <button type="button" className="plain mono" onClick={close}>Close</button>
+        </div>
+        <div className="items">
+          {cart.length === 0 && (
+            <div className="stack">
+              <p>There’s nothing in your bag yet.</p>
+              <Link className="btn" href={OCT7_HREF} onClick={close}>See Oct 7</Link>
             </div>
-
-            {/* Items List */}
-            <div className="flex-grow overflow-y-auto p-8 space-y-8">
-              {cart.length === 0 ? (
-                <div className="h-full flex flex-col items-center justify-center text-center space-y-4 opacity-30">
-                  <ShoppingBag className="w-12 h-12" />
-                  <p className="text-xs uppercase tracking-[0.2em] font-bold">Your bag is empty</p>
-                  <button 
-                    onClick={() => setIsCartOpen(false)}
-                    className="text-gold text-[10px] font-bold uppercase tracking-widest hover:underline underline-offset-8"
-                  >
-                    Start Shopping
-                  </button>
+          )}
+          {cart.map((item) => (
+            <div key={item.id} className="bag-item">
+              <Image src={item.image} alt="" width={184} height={230} />
+              <div className="stack-s">
+                <h3 className="sub">{item.name}</h3>
+                <Price price={item.price} offer={item.offer} qty={item.quantity} />
+                <div className="sum" style={{ alignItems: "center" }}>
+                  <div className="qty" role="group" aria-label={`Quantity of ${item.name}`}>
+                    <button type="button" onClick={() => updateQuantity(item.id, item.quantity - 1)} disabled={item.quantity <= 1} aria-label="One fewer">−</button>
+                    <span>{item.quantity}</span>
+                    <button type="button" onClick={() => updateQuantity(item.id, item.quantity + 1)} aria-label="One more">+</button>
+                  </div>
+                  <button type="button" className="plain text-link" onClick={() => removeFromCart(item.id)}>Remove</button>
                 </div>
-              ) : (
-                cart.map((item) => (
-                  <div key={item.id} className="flex gap-6 group">
-                    <div className="w-24 h-24 bg-white/[0.02] border border-white/5 rounded-2xl flex items-center justify-center p-4 relative shrink-0">
-                      <Image
-                        src={item.image}
-                        alt={item.name}
-                        fill
-                        className="object-contain p-2"
-                      />
-                    </div>
-                    <div className="flex-grow space-y-3">
-                      <div className="flex justify-between items-start">
-                        <div>
-                          <h3 className="text-sm font-bold uppercase tracking-tight text-white group-hover:text-gold transition-colors">{item.name}</h3>
-                          <p className="text-[10px] text-white/30 uppercase tracking-widest mt-0.5">{item.category}</p>
-                        </div>
-                        <p className="text-sm font-black text-gold">Rs {item.price.toLocaleString()}</p>
-                      </div>
-
-                      <div className="flex items-center justify-between mt-auto">
-                        <div className="flex items-center gap-4 bg-white/[0.03] border border-white/10 rounded-full px-3 py-1">
-                          <button
-                            onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                            className="p-1 hover:text-gold transition-colors"
-                          >
-                            <Minus className="w-3 h-3" />
-                          </button>
-                          <span className="text-xs font-bold w-4 text-center">{item.quantity}</span>
-                          <button
-                            onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                            className="p-1 hover:text-gold transition-colors"
-                          >
-                            <Plus className="w-3 h-3" />
-                          </button>
-                        </div>
-                        <button
-                          onClick={() => removeFromCart(item.id)}
-                          className="text-white/20 hover:text-red-500/50 transition-colors p-2"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-
-            {/* Footer */}
-            {cart.length > 0 && (
-              <div className="p-8 border-t border-white/5 bg-white/[0.01] space-y-6">
-                <div className="space-y-2">
-                  <div className="flex justify-between text-[10px] uppercase tracking-widest text-white/40 font-bold">
-                    <span>Subtotal</span>
-                    <span>Rs {subtotal.toLocaleString()}</span>
-                  </div>
-
-                  <div className="flex justify-between text-lg font-black uppercase tracking-tighter pt-2">
-                    <span>Estimate Total</span>
-                    <span className="text-gold">Rs {subtotal.toLocaleString()}</span>
-                  </div>
-                </div>
-
-                <Link href="/checkout" className="w-full">
-                  <button 
-                    onClick={() => setIsCartOpen(false)}
-                    className="w-full btn-premium-gold py-5 rounded-2xl flex items-center justify-center gap-3 text-[11px] font-black uppercase tracking-[0.2em] group"
-                  >
-                    Proceed to Checkout
-                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                  </button>
-                </Link>
-                
-
               </div>
-            )}
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
+            </div>
+          ))}
+        </div>
+        {cart.length > 0 && (
+          <div className="stack-s" style={{ borderTop: "1px solid var(--rule)" }}>
+            <p className="sum"><span>Subtotal</span><span className="price"><span className="now">Rs {subtotal.toLocaleString("en-US")}</span></span></p>
+            <Link href="/checkout" className="btn wide" onClick={close}>Checkout</Link>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

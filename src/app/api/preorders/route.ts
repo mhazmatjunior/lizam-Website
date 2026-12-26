@@ -1,4 +1,5 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
+import { productName } from '@/data/store';
 import { supabaseAdmin } from '@/lib/supabase';
 import { isAdminRequest } from '@/lib/auth';
 import { newPreorderId, mapPreorder, newCouponCode, couponCheckoutUrl } from '@/lib/preorder';
@@ -108,7 +109,7 @@ export async function POST(req: NextRequest) {
       address,
       city: city || null,
       product_id: product.id,
-      product_name: product.name,
+      product_name: productName(product.id, product.name),
       quantity: qty,
       unit_price: unitPrice,
       total_amount: totalAmount,

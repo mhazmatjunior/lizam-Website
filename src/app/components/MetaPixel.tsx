@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import Script from "next/script";
 
 /** Meta (Facebook) Pixel ID, from the Events Manager setup page. */
-export const META_PIXEL_ID = "1078262171838173";
+import { META_PIXEL_ID } from "@/data/site";
 
 declare global {
   interface Window {

@@ -1,115 +1,56 @@
+import Image from "next/image";
 import Link from "next/link";
-import { Mail, Phone, Instagram, Facebook } from "lucide-react";
-import { BUSINESS, LEGAL_PAGES, isPlaceholder, telHref } from "@/data/legal";
+import { BUSINESS, LEGAL_PAGES, isPlaceholder } from "@/data/legal";
+import { OCT7_HREF, whatsappMessage } from "@/data/store";
+import MessageForm from "./MessageForm";
 
-/**
- * Site-wide footer carrying the policy links.
- *
- * The payment gateway's review asks for these policies to be *displayed* on
- * the site, which means reachable from every page rather than merely existing
- * at a URL — so this component belongs at the bottom of each route, and the
- * link list comes from LEGAL_PAGES so a new policy page appears everywhere at
- * once.
- *
- * `variant="ochre"` matches the gold disclaimer bar on the homepage; the
- * default dark variant matches the catalog and checkout pages.
- */
-export default function SiteFooter({ variant = "dark" }: { variant?: "dark" | "ochre" }) {
-  const ochre = variant === "ochre";
-  const tel = telHref(BUSINESS.phone);
+const SHOP = [
+  { href: OCT7_HREF, label: "Oct 7" },
+  { href: "/pages/our-story", label: "Our story" },
+  { href: "/pages/whats-your-date", label: "What’s your date?" },
+  { href: "/pages/faq", label: "FAQ" },
+  { href: "/pages/track", label: "Track order" },
+  { href: "/pages/contact", label: "Contact" },
+];
 
-  const wrap = ochre
-    ? "bg-[#e9d8ab] text-[#4a3813] border-t border-[#b8892f]/30"
-    : "bg-black text-white/60 border-t border-white/5";
-  const link = ochre
-    ? "hover:text-black transition-colors"
-    : "hover:text-gold transition-colors";
-  const heading = ochre ? "text-[#3d2e13]" : "text-gold";
-
+/** On every customer page. The payment provider's review needs the policy links here. */
+export default function SiteFooter() {
   return (
-    <footer className={`w-full px-6 md:px-16 py-12 ${wrap}`}>
-      <div className="max-w-7xl mx-auto flex flex-col gap-10">
-
-        <div className="flex flex-col md:flex-row md:justify-between gap-10">
-          {/* Policy links */}
-          <nav className="flex flex-col gap-3">
-            <span className={`text-[9px] uppercase tracking-[0.3em] font-black ${heading}`}>
-              Policies
-            </span>
-            <ul className="flex flex-col gap-2.5">
-              {LEGAL_PAGES.map((page) => (
-                <li key={page.href}>
-                  <Link href={page.href} className={`text-[11px] tracking-wide ${link}`}>
-                    {page.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+    <footer className="ink foot">
+      <div className="wrap">
+        <div className="foot-grid">
+          <div className="stack">
+            <Link href="/" className="logo" aria-label="Raanae home">
+              <Image src="/oct7/logo.webp" alt="Raanae" width={302} height={480} sizes="80px" />
+            </Link>
+            <p className="sub" style={{ maxWidth: "20ch" }}>First access to Chapter Two and the Ramadan gift box.</p>
+            <MessageForm
+              form="signup"
+              inline
+              fields={[{ name: "contact", label: "Email or WhatsApp number", required: true, hideLabel: true }]}
+              button="Sign up"
+              done="You’re on the list. We’ll be in touch when Chapter Two is close."
+            />
+          </div>
+          <nav aria-label="Footer">
+            <ul>{SHOP.map((l) => <li key={l.href}><Link href={l.href}>{l.label}</Link></li>)}</ul>
           </nav>
-
-          {/* Contact details. Required on the contact page, and useful here so a
-              customer never has to hunt for a way to reach a human. */}
-          <div className="flex flex-col gap-3">
-            <span className={`text-[9px] uppercase tracking-[0.3em] font-black ${heading}`}>
-              Customer Support
-            </span>
-            <a
-              href={`mailto:${BUSINESS.email}`}
-              className={`flex items-center gap-2.5 text-[11px] tracking-wide ${link}`}
-            >
-              <Mail className="w-3.5 h-3.5 shrink-0" />
-              {BUSINESS.email}
-            </a>
-            {/* Omitted entirely while the number is a placeholder, the same way
-                the address below is. A dimmed "+92 3XX XXX XXXX" on every page
-                of the site reads as an unfinished shop, and the customer has
-                the email and the contact page either way. */}
-            {tel && (
-              <a href={tel} className={`flex items-center gap-2.5 text-[11px] tracking-wide ${link}`}>
-                <Phone className="w-3.5 h-3.5 shrink-0" />
-                {BUSINESS.phone}
-              </a>
-            )}
-            <span className="text-[10px] tracking-wide opacity-70">{BUSINESS.hours}</span>
-
-            {/* Social Links */}
-            <div className="flex items-center gap-4 pt-1">
-              <a 
-                href={BUSINESS.instagram} 
-                target="_blank" 
-                rel="noopener noreferrer" 
-                className={`flex items-center gap-1.5 text-[10px] uppercase font-bold tracking-widest ${link}`}
-                aria-label="Instagram"
-              >
-                <Instagram className="w-4 h-4 shrink-0" /> Instagram
-              </a>
-              <a 
-                href={BUSINESS.facebook} 
-                target="_blank" 
-                rel="noopener noreferrer" 
-                className={`flex items-center gap-1.5 text-[10px] uppercase font-bold tracking-widest ${link}`}
-                aria-label="Facebook"
-              >
-                <Facebook className="w-4 h-4 shrink-0" /> Facebook
-              </a>
-            </div>
+          <div>
+            <ul>
+              {LEGAL_PAGES.filter((p) => p.href.startsWith("/policies")).map((p) => (
+                <li key={p.href}><Link href={p.href}>{p.short}</Link></li>
+              ))}
+              <li><a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a></li>
+              <li><a href={whatsappMessage("Assalam o Alaikum, I have a question about Raanae.")} target="_blank" rel="noopener noreferrer">WhatsApp</a></li>
+              <li><a href={BUSINESS.instagram} target="_blank" rel="noopener noreferrer">Instagram</a></li>
+              <li><a href={BUSINESS.facebook} target="_blank" rel="noopener noreferrer">Facebook</a></li>
+            </ul>
           </div>
         </div>
-
-        <div
-          className={`flex flex-col md:flex-row justify-between gap-3 pt-6 text-[9px] uppercase tracking-[0.25em] font-bold ${
-            ochre ? "border-t border-[#b8892f]/30" : "border-t border-white/5 opacity-60"
-          }`}
-        >
-          <span>
-            {BUSINESS.brandName} &copy; {new Date().getFullYear()} — All rights reserved
-          </span>
-          {!isPlaceholder(BUSINESS.address) && (
-            <span className="tracking-[0.15em] normal-case font-medium opacity-80">
-              {BUSINESS.address}
-            </span>
-          )}
-        </div>
+        <p className="mono muted" style={{ marginTop: 56 }}>
+          © {new Date().getFullYear()} Raanae · Made in Pakistan
+          {!isPlaceholder(BUSINESS.address) && <> · {BUSINESS.address}</>}
+        </p>
       </div>
     </footer>
   );

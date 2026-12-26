@@ -1,13 +1,12 @@
-import type { Metadata } from "next";
+import { pageMeta } from "@/lib/page-meta";
 import LegalPage, { Section, Bullets, Callout, Steps, PolicyLink } from "@/app/components/LegalPage";
 import { BUSINESS, RESPONSE_TIMES, ORDER_POLICY, isPlaceholder } from "@/data/legal";
 
-export const metadata: Metadata = {
-  title: "Complaint Handling",
-  alternates: { canonical: "/complaints" },
-  description:
-    "How to submit a complaint to RAANAE, what to include, how long we take to acknowledge and resolve it, how we investigate, and how to escalate if you are not satisfied.",
-};
+export const metadata = pageMeta({
+  title: "Complaints",
+  description: "How to complain to Raanae, what to include, how quickly we reply and what to do if you are not satisfied.",
+  path: "/policies/complaints",
+});
 
 export default function ComplaintsPage() {
   return (
@@ -26,7 +25,7 @@ export default function ComplaintsPage() {
           <p>
             Raising a complaint is free. It does not affect any other right you have,
             including your right to a refund under our{" "}
-            <PolicyLink href="/shipping-returns">
+            <PolicyLink href="/policies/shipping-returns">
               Shipping, Returns &amp; Refunds
             </PolicyLink>{" "}
             policy or to pursue a dispute through your bank or card issuer.
@@ -128,7 +127,7 @@ export default function ComplaintsPage() {
                   what we will do — a replacement, an exchange, a refund, a redelivery, or
                   an explanation of why we do not think we are at fault. Where a refund is
                   due, it is issued in line with our{" "}
-                  <PolicyLink href="/shipping-returns">refund policy</PolicyLink> and
+                  <PolicyLink href="/policies/shipping-returns">refund policy</PolicyLink> and
                   reaches you within {ORDER_POLICY.refundProcessing} of approval.
                 </>
               ),
@@ -209,7 +208,7 @@ export default function ComplaintsPage() {
         </p>
         <p>
           Complaint records are treated as confidential and handled in line with our{" "}
-          <PolicyLink href="/privacy">Privacy Policy</PolicyLink>.
+          <PolicyLink href="/policies/privacy">Privacy Policy</PolicyLink>.
         </p>
       </Section>
 

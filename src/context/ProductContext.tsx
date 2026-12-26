@@ -3,14 +3,18 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { type Product } from "@/data/products";
 
+/** An edit from the admin. `offer` sets the full price and the discount. */
+export type ProductUpdate = Omit<Partial<Product>, "offer"> & {
+  offer?: { listPrice: number; percent: number; enabled: boolean };
+};
+
 interface ProductContextType {
   products: Product[];
   isLoading: boolean;
   addProduct: (product: Omit<Product, "id"> & { id?: number }) => Promise<void>;
   deleteProduct: (id: number) => Promise<void>;
-  decrementStock: (productId: number, quantity: number) => Promise<void>;
   updateStock: (productId: number, newStock: number) => Promise<void>;
-  updateProduct: (id: number, product: Partial<Product>) => Promise<void>;
+  updateProduct: (id: number, product: ProductUpdate) => Promise<void>;
   refreshProducts: () => Promise<void>;
 }
 
@@ -71,13 +75,6 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const decrementStock = async (productId: number, quantity: number) => {
-    const product = products.find((p) => p.id === productId);
-    if (!product) return;
-    const newStock = Math.max(0, product.stock - quantity);
-    await updateStock(productId, newStock);
-  };
-
   const updateStock = async (productId: number, newStock: number) => {
     try {
       const res = await fetch(`/api/products/${productId}`, {
@@ -95,7 +92,7 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const updateProduct = async (id: number, updatedData: Partial<Product>) => {
+  const updateProduct = async (id: number, updatedData: ProductUpdate) => {
     try {
       const res = await fetch(`/api/products/${id}`, {
         method: "PATCH",
@@ -109,9 +106,13 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
             prev.map((p) => (p.id === id ? data.product : p))
           );
         }
+      } else {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Save failed");
       }
     } catch (e) {
       console.error("Failed to update product:", e);
+      throw e;
     }
   };
 
@@ -122,7 +123,6 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
         isLoading,
         addProduct,
         deleteProduct,
-        decrementStock,
         updateStock,
         updateProduct,
         refreshProducts,

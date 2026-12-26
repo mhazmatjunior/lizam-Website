@@ -23,3 +23,6 @@ export function siteUrl(): string {
 
   return (configured || PRODUCTION_SITE_URL).replace(/\/+$/, "");
 }
+
+/** Public Meta Pixel id, used by the browser pixel and the Conversions API. */
+export const META_PIXEL_ID = "1078262171838173";

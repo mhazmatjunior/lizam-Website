@@ -11,6 +11,7 @@ export interface CartItem {
   image: string;
   quantity: number;
   category?: string;
+  offer?: { listPrice: number; percent: number };
 }
 
 interface CartContextType {
@@ -65,7 +66,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     return cart.map((item) => {
       const live = products.find((p) => p.id === item.id);
       if (!live) return item;
-      return { ...item, price: live.price, name: live.name, image: live.image };
+      return { ...item, price: live.price, name: live.name, image: live.photos?.[0]?.src ?? live.image, offer: live.offer };
     });
   }, [cart, products]);
 

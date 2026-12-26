@@ -4,6 +4,7 @@ import { newOrderId } from '@/lib/order-id';
 import { priceOrder, type PricedOrder } from '@/lib/order-pricing';
 import { sanitizeAttribution } from '@/lib/attribution';
 import { sendOrderConfirmationEmail } from '@/lib/email';
+import { sendMetaPurchase } from '@/lib/meta-capi';
 import { normalizePkMobile, PHONE_HINT } from '@/lib/phone';
 
 // ---------------------------------------------------------------------------
@@ -158,6 +159,22 @@ export async function createOrder(
   return { orderId, order: newOrder, priced };
 }
 
+/**
+ * Takes sold units off the shelf. The browser used to do this through the
+ * product API, which meant that API had to accept changes from anyone.
+ */
+export async function takeStock(items: Array<{ id: number; quantity: number }>) {
+  for (const { id, quantity } of items) {
+    const { data } = await supabaseAdmin.from('products').select('stock').eq('id', id).maybeSingle();
+    if (!data) continue;
+    const { error } = await supabaseAdmin
+      .from('products')
+      .update({ stock: Math.max(0, Number(data.stock || 0) - Math.floor(Number(quantity))) })
+      .eq('id', id);
+    if (error) console.error(`❌ Stock not updated for product ${id}:`, error.message);
+  }
+}
+
 /** Sends the order confirmation email; failures are logged, never thrown. */
 export async function sendConfirmation(order: any) {
   try {
@@ -170,6 +187,7 @@ export async function sendConfirmation(order: any) {
       product: order.product,
       amount: order.amount,
       paymentMethod: order.payment_method || 'safepay',
+      hasProof: Boolean(order.payment_proof_url || order.payment_screenshot),
     });
   } catch (err: any) {
     console.error('❌ Failed to send order confirmation email:', err.message);
@@ -213,7 +231,7 @@ export async function markSafepayPaid(match: { orderId?: string; tracker?: strin
   }
   if (data) {
     console.log(`💰 Order ${data.order_id} marked PAID (Safepay verified)`);
-    await sendConfirmation(data);
+    await Promise.all([sendConfirmation(data), sendMetaPurchase(data)]);
   }
   return data;
 }

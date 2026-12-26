@@ -24,8 +24,7 @@ import {
   ExternalLink,
   Printer,
   Pencil,
-  Globe
-} from "lucide-react";
+  Globe, MessageCircle } from "lucide-react";
 import { paymentLabel } from "@/data/payment-labels";
 
 interface Order {
@@ -59,6 +58,10 @@ const STATUS_CONFIG: Record<string, { color: string, icon: any, label: string }>
   delivered: { color: "text-gold bg-gold/10 border-gold/20", icon: CheckCheck, label: "Delivered" },
   cancelled: { color: "text-rose-400 bg-rose-500/10 border-rose-500/20", icon: XCircle, label: "Cancelled" },
 };
+
+/** Opens a chat with the customer, message typed in; the admin presses send. */
+const customerWhatsApp = (phone: string, text: string) =>
+  `https://wa.me/${phone.replace(/\D/g, "").replace(/^0/, "92")}?text=${encodeURIComponent(text)}`;
 
 const ADMIN_STATUS_OPTIONS = ["shipped", "delivered", "cancelled"];
 
@@ -682,6 +685,18 @@ export default function AdminOrdersPage() {
                         </td>
                         <td className="px-6 py-5 text-right">
                           <div className="flex items-center justify-end gap-1">
+                            {order.paymentMethod === 'cod_standard' && order.status === 'cashondelivery' && (
+                              <a
+                                href={customerWhatsApp(order.phone, `Assalam o Alaikum ${order.name}, this is Raanae. We have your order ${order.orderId} for Rs ${order.amount.toLocaleString()}, cash on delivery. Please reply YES to confirm and we will send it.`)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title="Ask the customer to confirm on WhatsApp"
+                                aria-label={`Ask ${order.name} to confirm on WhatsApp`}
+                                className={`p-2.5 rounded-xl transition-all ${Date.now() - new Date(order.createdAt).getTime() > 86_400_000 ? "text-rose-400 bg-rose-500/10" : "text-white/30 hover:text-gold hover:bg-gold/10"}`}
+                              >
+                                <MessageCircle className="w-4 h-4" />
+                              </a>
+                            )}
                             {/* Opens the printable delivery slip in its own tab
                                 so the admin list stays where it is. */}
                             <a
@@ -791,6 +806,18 @@ export default function AdminOrdersPage() {
                       </td>
                       <td className="px-6 py-5 text-right">
                         <div className="flex items-center justify-end gap-1">
+                          {order.status === 'delivered' && (
+                            <a
+                              href={customerWhatsApp(order.phone, `Assalam o Alaikum ${order.name}, thank you for ordering from Raanae. If you have a minute, we would love an honest review: https://www.raanae.com/products/oct-7#reviews. Your order number is ${order.orderId}.`)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="Ask for a review on WhatsApp"
+                              aria-label={`Ask ${order.name} for a review on WhatsApp`}
+                              className="p-2 text-white/20 hover:text-gold transition-all"
+                            >
+                              <MessageCircle className="w-4 h-4" />
+                            </a>
+                          )}
                           <a
                             href={`/admin/receipt/${order.orderId}`}
                             target="_blank"

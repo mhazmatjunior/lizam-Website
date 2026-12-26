@@ -15,13 +15,13 @@
 
 export const BUSINESS = {
   /** Trading name, as shown across the site. */
-  brandName: "RAANAE",
+  brandName: "Raanae",
 
   /** Name the business is registered under. PLACEHOLDER — confirm with client. */
-  legalName: "RAANAE Fragrances",
+  legalName: "Raanae Fragrances",
 
-  /** Confirmed: set as the site's contact address in commit 6c08fc0. */
-  email: "raanae980@gmail.com",
+  /** Branded address from the redesign brief. The mailbox must exist before launch. */
+  email: "hello@raanae.com",
 
   /** Confirmed: customer-service mobile (0337 4006780). */
   phone: "+92 337 4006780",
@@ -115,16 +115,18 @@ export const DATA_PROCESSORS: Array<{ name: string; purpose: string }> = [
   { name: "Vercel", purpose: "Hosting and serving this website." },
   { name: "Email delivery providers", purpose: "Sending order confirmations, dispatch notices and replies to your enquiries." },
   { name: "Courier and delivery partners", purpose: "Delivering your order. They receive your name, address and phone number only." },
-  { name: "Meta Platforms (Facebook, Instagram)", purpose: "Measuring how well our advertising works, through the Meta Pixel on this website. Meta is told which pages you viewed and which actions you took, and may combine that with information it already holds about you for advertising purposes." },
+  { name: "Meta Platforms (Facebook, Instagram)", purpose: "Measuring how well our advertising works, through the Meta Pixel on this website and, for completed orders, directly from our server with your email address and phone number in hashed (scrambled) form. Meta is told which pages you viewed and which actions you took, and may combine that with information it already holds about you for advertising purposes." },
+  { name: "Google Analytics", purpose: "Understanding how visitors use this website: pages viewed, items added to the bag and orders placed." },
+  { name: "TikTok", purpose: "Measuring how well our TikTok advertising works, when the TikTok Pixel is active on this website." },
 ];
 
 /** Every legal page, in the order they appear in the site footer. */
 export const LEGAL_PAGES: Array<{ href: string; label: string; short: string }> = [
-  { href: "/terms", label: "Terms & Conditions", short: "Terms" },
-  { href: "/privacy", label: "Privacy Policy", short: "Privacy" },
-  { href: "/shipping-returns", label: "Shipping, Returns & Refunds", short: "Shipping & Returns" },
-  { href: "/complaints", label: "Complaint Handling", short: "Complaints" },
-  { href: "/contact", label: "Contact Us", short: "Contact" },
+  { href: "/policies/terms", label: "Terms & Conditions", short: "Terms" },
+  { href: "/policies/privacy", label: "Privacy Policy", short: "Privacy" },
+  { href: "/policies/shipping-returns", label: "Shipping, Returns & Refunds", short: "Shipping & Returns" },
+  { href: "/policies/complaints", label: "Complaint Handling", short: "Complaints" },
+  { href: "/pages/contact", label: "Contact Us", short: "Contact" },
 ];
 
 /**
