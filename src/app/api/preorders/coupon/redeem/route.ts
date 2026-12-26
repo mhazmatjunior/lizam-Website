@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isProofRef } from '@/lib/proof-ref';
 import { supabaseAdmin } from '@/lib/supabase';
 import { newOrderId } from '@/lib/order-id';
 import { creditedDeposit, customerBalance, preorderStage, PAYABLE_STAGE } from '@/lib/preorder';
@@ -49,7 +50,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Choose how you sent the payment' }, { status: 400 });
     }
     const isCod = PROOFLESS_METHODS.includes(balanceMethod);
-    if (!balanceProofUrl && !isCod) {
+    if (balanceProofUrl ? !isProofRef(balanceProofUrl) : !isCod) {
       return NextResponse.json(
         { error: 'Upload a screenshot of your transfer to continue' },
         { status: 400 }

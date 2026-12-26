@@ -5,6 +5,7 @@ import { priceOrder, type PricedOrder } from '@/lib/order-pricing';
 import { sanitizeAttribution } from '@/lib/attribution';
 import { sendOrderConfirmationEmail } from '@/lib/email';
 import { sendMetaPurchase } from '@/lib/meta-capi';
+import { isProofRef } from '@/lib/proof-ref';
 import { normalizePkMobile, PHONE_HINT } from '@/lib/phone';
 
 // ---------------------------------------------------------------------------
@@ -73,6 +74,10 @@ export async function createOrder(
 
   if (!name || !email || !phone || !address) {
     throw new OrderInputError('All customer fields are required');
+  }
+  // Admins open this, so it must be a receipt we stored, never an address the browser chose.
+  if (payment_screenshot && !isProofRef(payment_screenshot)) {
+    throw new OrderInputError('Please upload your transfer receipt again');
   }
   // The courier rings this number before a COD delivery; reject anything
   // that cannot be a Pakistani mobile, and store one consistent format.

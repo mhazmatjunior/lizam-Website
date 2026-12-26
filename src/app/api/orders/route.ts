@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { isAdminRequest } from '@/lib/auth';
+import { proofHref } from '@/lib/proof-ref';
 import { sendMetaPurchase } from '@/lib/meta-capi';
 import { createOrder, OrderInputError, sendConfirmation, takeStock } from '@/lib/orders';
 import { 
@@ -201,7 +202,7 @@ export async function GET() {
         tracker: o.tracker,
         paymentMethod: payMethod,
         paymentSubMethod: paySubMethod,
-        paymentScreenshot: payScreenshot,
+        paymentScreenshot: proofHref(payScreenshot),
         deliveryFee: o.delivery_fee || 0,
         utmSource: o.utm_source || '',
         utmMedium: o.utm_medium || '',

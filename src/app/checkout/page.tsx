@@ -340,7 +340,7 @@ export default function CheckoutPage() {
         setScreenshotUrl(result.url);
         setErrors(({ screenshot: _s, ...rest }) => rest);
       } else {
-        setErrors((prev) => ({ ...prev, screenshot: "That did not upload. Please try again." }));
+        setErrors((prev) => ({ ...prev, screenshot: result.error || "That did not upload. Please try again." }));
       }
     } catch (err: any) {
       console.error("Upload Error:", err);
@@ -728,7 +728,7 @@ export default function CheckoutPage() {
                     </dl>
                     <div className="field" data-payment-proof>
                       <label htmlFor="checkout-proof">Transfer receipt</label>
-                      <input id="checkout-proof" type="file" accept="image/*" onChange={handleFileUpload} style={{ minHeight: 44 }} aria-invalid={Boolean(errors.screenshot)} />
+                      <input id="checkout-proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={handleFileUpload} style={{ minHeight: 44 }} aria-invalid={Boolean(errors.screenshot)} />
                       <p className="hint" role="status">
                         {isUploading ? "Uploading…" : screenshotUrl ? "Receipt uploaded." : `We check it within ${VERIFICATION_WINDOW} and email you.`}
                       </p>

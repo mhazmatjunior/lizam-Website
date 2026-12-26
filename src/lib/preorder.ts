@@ -1,3 +1,4 @@
+import { proofHref } from '@/lib/proof-ref';
 import { siteUrl } from '@/data/site';
 import { preorderHasFreeDelivery } from '@/data/preorder-promo';
 
@@ -263,7 +264,7 @@ export function mapPreorder(p: any) {
     balanceAmount: customerBalance(p),
     status: p.status,
     depositMethod: p.deposit_method || '',
-    depositProofUrl: p.deposit_proof_url || '',
+    depositProofUrl: proofHref(p.deposit_proof_url),
     depositReference: p.deposit_reference || '',
     depositVerifiedAt: p.deposit_verified_at,
     // Taken under the launch offer, which included delivery. Derived from the
@@ -276,7 +277,7 @@ export function mapPreorder(p: any) {
     couponUsedAt: p.coupon_used_at || null,
     balanceEmailSentAt: p.balance_email_sent_at,
     balanceMethod: p.balance_method || '',
-    balanceProofUrl: p.balance_proof_url || '',
+    balanceProofUrl: proofHref(p.balance_proof_url),
     balanceReference: p.balance_reference || '',
     balanceVerifiedAt: p.balance_verified_at,
     orderId: p.order_id || '',

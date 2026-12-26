@@ -1,5 +1,6 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
 import { productName } from '@/data/store';
+import { isProofRef } from '@/lib/proof-ref';
 import { supabaseAdmin } from '@/lib/supabase';
 import { isAdminRequest } from '@/lib/auth';
 import { newPreorderId, mapPreorder, newCouponCode, couponCheckoutUrl } from '@/lib/preorder';
@@ -40,7 +41,7 @@ export async function POST(req: NextRequest) {
     if (!VALID_DEPOSIT_METHODS.includes(depositMethod)) {
       return NextResponse.json({ error: 'Choose how you sent the deposit' }, { status: 400 });
     }
-    if (!depositProofUrl) {
+    if (!isProofRef(depositProofUrl)) {
       return NextResponse.json(
         { error: 'Upload a screenshot of your deposit transfer to continue' },
         { status: 400 }

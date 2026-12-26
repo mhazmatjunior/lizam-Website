@@ -1,38 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { isAdminRequest } from '@/lib/auth';
-import { PROOF_MAX_BYTES } from '@/data/bank-details';
-
-const BUCKET = 'payment-proofs';
-
-// Signature checks, so a renamed .exe cannot be passed off as a screenshot.
-// Extension is never trusted — only the leading bytes of the file itself.
-const SIGNATURES: Array<{ ext: string; mime: string; test: (b: Uint8Array) => boolean }> = [
-  { ext: 'jpg', mime: 'image/jpeg', test: (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
-  {
-    ext: 'png',
-    mime: 'image/png',
-    test: (b) =>
-      b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 &&
-      b[4] === 0x0d && b[5] === 0x0a && b[6] === 0x1a && b[7] === 0x0a,
-  },
-  {
-    ext: 'webp',
-    mime: 'image/webp',
-    test: (b) =>
-      b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
-      b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50,
-  },
-  {
-    ext: 'pdf',
-    mime: 'application/pdf',
-    test: (b) => b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46,
-  },
-];
-
-function sniff(bytes: Uint8Array) {
-  return SIGNATURES.find((s) => s.test(bytes)) || null;
-}
+import { isProofRef, proofHref } from '@/lib/proof-ref';
+import { PROOF_BUCKET, saveProof, signProof } from '@/lib/proofs';
 
 /**
  * POST — customer uploads their payment screenshot plus the bank reference.
@@ -97,52 +67,11 @@ export async function POST(
     if (reference.length > 100) {
       return NextResponse.json({ error: 'Reference is too long' }, { status: 400 });
     }
-    if (file.size === 0) {
-      return NextResponse.json({ error: 'The file is empty' }, { status: 400 });
+    const saved = await saveProof(file, orderId);
+    if ('error' in saved) {
+      return NextResponse.json({ error: saved.error }, { status: saved.status });
     }
-    if (file.size > PROOF_MAX_BYTES) {
-      return NextResponse.json(
-        { error: 'File is larger than 5 MB. Please upload a smaller screenshot.' },
-        { status: 413 }
-      );
-    }
-
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const kind = sniff(new Uint8Array(buffer.subarray(0, 16)));
-    if (!kind) {
-      return NextResponse.json(
-        { error: 'Only JPG, PNG, WEBP or PDF files are accepted' },
-        { status: 415 }
-      );
-    }
-
-    // Random suffix so the storage path cannot be guessed from the order ID.
-    const suffix = crypto.randomUUID().slice(0, 8);
-    const path = `${orderId}/${Date.now()}-${suffix}.${kind.ext}`;
-
-    // Ensure bucket exists
-    await supabaseAdmin.storage.createBucket(BUCKET, { public: true }).catch(() => {});
-
-    let { error: uploadError } = await supabaseAdmin.storage
-      .from(BUCKET)
-      .upload(path, buffer, { contentType: kind.mime, upsert: true });
-
-    if (uploadError) {
-      console.warn('⚠️ Bucket upload error, ensuring bucket and retrying:', uploadError.message);
-      await supabaseAdmin.storage.createBucket(BUCKET, { public: true }).catch(() => {});
-      const retryUpload = await supabaseAdmin.storage
-        .from(BUCKET)
-        .upload(path, buffer, { contentType: kind.mime, upsert: true });
-      uploadError = retryUpload.error;
-    }
-
-    if (uploadError) {
-      console.error('❌ Proof upload failed:', uploadError.message);
-      return NextResponse.json(
-        { error: 'Could not save the file. Please try again.' },
-        { status: 500 }
-      );
-    }
+    const path = saved.ref;
 
     const { error: updateError } = await supabaseAdmin
       .from('orders')
@@ -156,7 +85,7 @@ export async function POST(
 
     if (updateError) {
       // Roll back the stored file so a retry is not blocked by the 409 above.
-      await supabaseAdmin.storage.from(BUCKET).remove([path]).catch(() => {});
+      await supabaseAdmin.storage.from(PROOF_BUCKET).remove([path]).catch(() => {});
       console.error('❌ Proof record failed:', updateError.message);
       return NextResponse.json(
         { error: 'Could not record the payment. Please try again.' },
@@ -197,27 +126,12 @@ export async function GET(
       return NextResponse.json({ error: 'No proof on file' }, { status: 404 });
     }
 
-    if (order.payment_proof_url.startsWith('http') || order.payment_proof_url.startsWith('data:')) {
-      return NextResponse.json({ url: order.payment_proof_url });
-    }
+    const url = isProofRef(order.payment_proof_url)
+      ? await signProof(order.payment_proof_url)
+      : proofHref(order.payment_proof_url);
+    if (!url) return NextResponse.json({ error: 'Could not open the file' }, { status: 500 });
 
-    await supabaseAdmin.storage.createBucket(BUCKET, { public: true }).catch(() => {});
-
-    const { data: signed, error: signError } = await supabaseAdmin.storage
-      .from(BUCKET)
-      .createSignedUrl(order.payment_proof_url, 300); // valid 5 minutes
-
-    if (signError || !signed) {
-      // Return public URL fallback
-      const { data: pubData } = supabaseAdmin.storage.from(BUCKET).getPublicUrl(order.payment_proof_url);
-      if (pubData?.publicUrl) return NextResponse.json({ url: pubData.publicUrl });
-      return NextResponse.json({ error: 'Could not open the file' }, { status: 500 });
-    }
-
-    return NextResponse.json({
-      url: signed.signedUrl,
-      reference: order.payment_reference ?? null,
-    });
+    return NextResponse.json({ url, reference: order.payment_reference ?? null });
   } catch (error: any) {
     console.error('❌ Proof fetch error:', error.message);
     return NextResponse.json({ error: 'Failed' }, { status: 500 });

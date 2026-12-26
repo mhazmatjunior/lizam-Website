@@ -26,7 +26,7 @@ export async function uploadPhoto(file: File): Promise<string> {
 
   const data = new FormData();
   data.append("file", new File([blob], "photo.webp", { type: blob.type }));
-  const res = await fetch("/api/upload", { method: "POST", body: data });
+  const res = await fetch("/api/photos", { method: "POST", body: data });
   const json = await res.json().catch(() => ({}));
   if (!res.ok || !json.url) throw new Error(json.error || "The photo did not upload.");
   return json.url;
